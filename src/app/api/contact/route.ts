@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { supabase } from "@/lib/supabase";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function POST(req: Request) {
   try {
     const { name, email, message } = await req.json();
@@ -28,11 +26,15 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Send notification email via Resend
-    if (process.env.RESEND_API_KEY && process.env.CONTACT_NOTIFICATION_EMAIL) {
+    // 2. Optionally send notification email via Resend (skipped if key isn't set)
+    const apiKey = process.env.RESEND_API_KEY;
+    const toEmail = process.env.CONTACT_NOTIFICATION_EMAIL;
+
+    if (apiKey && toEmail) {
+      const resend = new Resend(apiKey);
       await resend.emails.send({
         from: "Northbridge Labs <onboarding@resend.dev>",
-        to: process.env.CONTACT_NOTIFICATION_EMAIL,
+        to: toEmail,
         replyTo: email,
         subject: `New Scoping Request from ${name}`,
         text: `Name: ${name}\nEmail: ${email}\n\nWhat they want to automate:\n${message}`,
